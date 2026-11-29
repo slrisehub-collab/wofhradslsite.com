@@ -1,4 +1,5 @@
 import { store, readAll } from "../lib/db.mjs";
+import { purge } from "../lib/util.mjs";
 import { allStaff } from "../lib/staff.mjs";
 
 // Runs once a day on Netlify (see config.schedule). It:
@@ -29,7 +30,7 @@ export async function cleanup(now = Date.now()) {
     if (used.has(id)) continue;
     const m = await images.getMetadata(b.key);
     const at = m?.metadata?.uploadedAt ? Date.parse(m.metadata.uploadedAt) : NaN;
-    if (at && now - at > DAY) { await images.delete(b.key); report.images++; } // photos from before this change have no date and are kept
+    if (at && now - at > DAY) { await images.delete(b.key); await purge([`img-${id}`]); report.images++; } // photos from before this change have no date and are kept
   }
 
   const act = store("activity");

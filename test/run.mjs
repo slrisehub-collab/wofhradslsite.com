@@ -48,6 +48,16 @@ const staffFn = await fn("staff"), account = await fn("account"), teamFn = await
 const { store } = await import("../netlify/lib/db.mjs");
 
 const doLogin = (body, ip) => login(post("/api/login", body), { ip });
+const { purged } = await import("../netlify/lib/util.mjs");
+
+// ---- first visitors arriving together all see the full team (regression) ----
+{
+  const staffFirst = await fn("staff");
+  const results = await Promise.all(Array.from({ length: 5 }, () => staffFirst(req("/api/staff"))));
+  const sizes = await Promise.all(results.map(async (x) => (await x.json()).staff.length));
+  ok(sizes.every((n) => n === 15), `five simultaneous first visitors all get the full team (got ${sizes.join(",")})`);
+  ok(results.every((x) => x.headers.get("netlify-cdn-cache-control")), "the full team list may be cached");
+}
 
 // ---- login ----
 let r = await doLogin({ password: "wrong" }, "1.1.1.1");
@@ -111,7 +121,7 @@ ok(new Uint8Array(await r.arrayBuffer())[11] === 2, "size=sm serves the small co
 r = await image(req("/api/image", { method: "POST", headers: auth(token), body: new TextEncoder().encode("<script>alert(1)</script>") }));
 ok(r.status === 415, "non-image file refused");
 r = await image(req("/api/image?id=" + img.id));
-ok(r.status === 200 && r.headers.get("content-type") === "image/jpeg" && /immutable/.test(r.headers.get("cache-control")), "image served publicly, cached for a year");
+ok(r.status === 200 && r.headers.get("content-type") === "image/jpeg" && r.headers.get("netlify-cache-tag") === "img-" + img.id && /s-maxage=31536000/.test(r.headers.get("netlify-cdn-cache-control")), "image served publicly, cached by the CDN under its own tag");
 
 // ---- posts ----
 r = await posts(post("/api/posts", { title: "", body: "y" }, auth(token)));
@@ -453,6 +463,40 @@ ok(r.status === 400, "WhatsApp setting must be a phone number");
   maryToken = (await r.json()).token;
   ok(Boolean(maryToken), "she logs in with the new password");
 
+  // changing someone's email ends their logins and needs a fresh confirmation (regression)
+  {
+    sentMail.length = 0;
+    const before = await doLogin({ name: "mary@example.org", password: "reset-long-password-9" }, "4.4.5.1");
+    const tk = (await before.json()).token;
+    r = await ssend("?id=" + maryId, "PUT", { email: "mary.typo@exmaple.org" }, auth(token));
+    const changed = await r.json();
+    ok(changed.staff.status === "invited" && changed.invite && sentMail.some((m) => m.to[0] === "mary.typo@exmaple.org"), "changing an email sends a new invitation to the new address");
+    r = await sget("?me=1", auth(tk));
+    ok(r.status === 401, "changing an email ends existing logins");
+    r = await doLogin({ name: "mary.typo@exmaple.org", password: "reset-long-password-9" }, "4.4.5.2");
+    ok(r.status === 401, "a new (possibly mistyped) email can't be used with the old password");
+    r = await doLogin({ name: "mary@example.org", password: "reset-long-password-9" }, "4.4.5.3");
+    ok(r.status === 401, "the old email no longer logs in either");
+    const fixLink = changed.invite.url.split("setup=")[1];
+    r = await ssend("?id=" + maryId, "PUT", { email: "mary@example.org" }, auth(token));
+    const fixed = await r.json();
+    r = await account(req("/api/account?t=" + fixLink));
+    ok(r.status === 404, "the link sent to a corrected address stops working");
+    await account(post("/api/account", { action: "setup", t: fixed.invite.url.split("setup=")[1], password: "reset-long-password-9" }), { ip: "4.4.5.4" });
+  }
+
+  // replacing or removing a photo also clears it from the CDN (regression)
+  {
+    purged.length = 0;
+    r = await doLogin({ name: "mary@example.org", password: "reset-long-password-9" }, "4.4.5.5");
+    const tk = (await r.json()).token;
+    const up = await (await image(req("/api/image", { method: "POST", headers: auth(tk), body: jpeg }))).json();
+    await ssend("?me=1", "PUT", { photo: up.id }, auth(tk));
+    const up2 = await (await image(req("/api/image", { method: "POST", headers: auth(tk), body: jpeg }))).json();
+    await ssend("?me=1", "PUT", { photo: up2.id }, auth(tk));
+    ok(purged.includes("img-" + up.id), "replacing a profile photo clears the old one from the CDN");
+  }
+
   // an admin can't remove themselves; removing someone ends everything
   await ssend("?id=" + maryId, "PUT", { role: "admin" }, auth(token));
   r = await doLogin({ name: "mary@example.org", password: "reset-long-password-9" }, "4.4.4.7");
@@ -466,6 +510,7 @@ ok(r.status === 400, "WhatsApp setting must be a phone number");
   ok(r.status === 401 && loginAfter.status === 401, "a removed person's session and login stop working at once");
   r = await sget("");
   ok(!(await r.json()).staff.some((p) => p.name === "Mary Conteh") && (await image(req("/api/image?id=" + photo2))).status === 404, "their profile and photo are gone");
+  ok(purged.some((t) => t.startsWith("img-")), "a removed person's photo is also cleared from the CDN");
   r = await ssend("", "POST", { name: "Mary Conteh", email: "mary@example.org", title: "Returning", role: "staff" }, auth(token));
   ok(r.status === 201, "the email address can be used again after removal");
   r = await sitemap(req("/sitemap.xml"));
@@ -473,6 +518,12 @@ ok(r.status === 400, "WhatsApp setting must be a phone number");
   r = await activity(req("/api/activity", { headers: auth(token) }));
   data = await r.json();
   ok(data.items.some((a) => a.action === "Removed a staff member") && data.items.some((a) => a.action === "Accepted their invitation"), "team changes are in the activity log");
+}
+
+// ---- robots.txt lets link previews fetch uploaded photos (regression) ----
+{
+  const robots = fs.readFileSync("dist/robots.txt", "utf8");
+  ok(robots.includes("Allow: /api/image") && robots.indexOf("Allow: /api/image") < robots.indexOf("Disallow: /api/"), "robots.txt allows uploaded photos while keeping the rest of the API private");
 }
 
 // ---- daily clean-up ----

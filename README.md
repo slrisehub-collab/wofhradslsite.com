@@ -17,7 +17,6 @@ site.config.json        organisation name, email, phone, address and social link
 scripts/build.mjs       turns src/ into dist/ (the folder that is actually published)
 netlify/functions/      the server-side code, one file per feature
 netlify/lib/            helpers shared by the functions (storage, login, email, rate limits)
-api/                    thin Vercel entry points that reuse netlify/functions
 test/                   automated checks
 ```
 
@@ -98,7 +97,10 @@ the person's photo or name on the About page. The team is managed in the admin p
 - **Hide** someone (untick *Show on website*) to take their profile off the site temporarily, for
   example during leave. **Remove** someone who has left: their account stops working at once,
   and their profile and photo are deleted. Stories they wrote stay on the site.
-- Changing someone's password, access level or email ends their existing logins.
+- Changing someone's password or access level ends their existing logins.
+- Changing someone's **email** also logs them out and sends a new invitation to the new
+  address. They choose a password again, which proves the new address is theirs, so a mistyped
+  address can never be used to log in.
 
 The team started from the list on the old site (without Fatima D. Kamara), so everyone already
 has a profile. Invite each person from the Team tab to give them an account.
@@ -120,17 +122,11 @@ Collecting subscribers works without email set up, but confirmation emails, news
 alerts need Resend. Resend only sends to the public from a domain you have verified with it, so
 `NEWSLETTER_FROM` must use your own domain, not Gmail.
 
-## Hosting on Vercel (possible, not recommended)
+## Hosting elsewhere
 
-`vercel.json` and the `api/` folder let the same code run on Vercel, but Vercel has nowhere to store
-stories and subscribers. It has to reach Netlify's storage with two extra variables:
-`NETLIFY_BLOBS_SITE_ID` (from Netlify **Site details**) and `NETLIFY_BLOBS_TOKEN`.
-
-**Warning:** that token is a Netlify *personal access token*, and it gives full control of **every
-site on the Netlify account**, not just this one. (An earlier version of this README said otherwise.
-That was wrong.) Anyone who can read the Vercel project's settings could take over your Netlify
-sites. Unless you have a strong reason, host on Netlify only. If you do use Vercel, also set
-`CRON_SECRET` so the daily clean-up can run.
+The site is built for Netlify (storage, scheduled clean-up, cache clearing). An earlier version
+also had a Vercel setup; it was removed because it was never used and needed a Netlify access
+token with control over every site on the account.
 
 ## Using the admin panel
 
@@ -161,6 +157,15 @@ Story text in the admin panel can use simple formatting: a line starting with `#
 heading, lines starting with `-` become bullet points, and `**words**` become bold.
 
 A daily job deletes photos that were uploaded but never used in a story, and old security records.
+
+## Caching (why changes appear straight away)
+
+Pages, stories and the team list are kept on Netlify's network so the site is fast in Sierra
+Leone. Whenever something is published, edited or removed in the admin panel, the site tells
+Netlify to refresh its copy. If that ever fails, copies still refresh on their own: the team
+list within 5 minutes, story lists within 10 minutes, story pages within 30 to 60 minutes.
+Deleted photos are removed from Netlify's network too, so their old links stop working; a
+visitor's own browser may keep a copy it already downloaded for up to a day.
 
 ## Features at a glance
 

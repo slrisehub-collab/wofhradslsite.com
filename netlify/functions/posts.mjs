@@ -34,6 +34,7 @@ const imageIds = (p) => [...new Set([p.cover, ...(p.images || [])].filter(Boolea
 async function deleteImages(ids) {
   const images = store("images");
   await Promise.all(ids.flatMap((i) => [images.delete(i), images.delete(`sm/${i}`)]));
+  if (ids.length) await purge(ids.map((i) => `img-${i}`));
 }
 
 export default wrap(async (req) => {

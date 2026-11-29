@@ -28,19 +28,22 @@ export const html = (body, status = 200, headers = {}) =>
 
 // Public responses that the CDN may keep. Writes purge them by tag (see purge below),
 // so new stories appear straight away even though the cache is long.
-export const cdnCache = (tags, seconds = 3600) => ({
+export const cdnCache = (tags, seconds = 600) => ({
   "cache-control": "public, max-age=0, must-revalidate",
-  "netlify-cdn-cache-control": `public, durable, s-maxage=${seconds}, stale-while-revalidate=86400`,
-  "cdn-cache-control": `public, s-maxage=${seconds}, stale-while-revalidate=86400`,
+  "netlify-cdn-cache-control": `public, durable, s-maxage=${seconds}, stale-while-revalidate=600`,
+  "cdn-cache-control": `public, s-maxage=${seconds}, stale-while-revalidate=600`,
   "netlify-cache-tag": tags.join(","),
 });
 
+export const purged = []; // tags cleared, recorded for the automated tests
 export async function purge(tags) {
-  if (process.env.WOFHRAD_MEMORY_DB === "1" || !process.env.NETLIFY_PURGE_API_TOKEN) return;
+  if (process.env.WOFHRAD_MEMORY_DB === "1") { purged.push(...tags); return; }
+  if (!process.env.NETLIFY && !process.env.NETLIFY_PURGE_API_TOKEN && !process.env.SITE_ID) return;
   try {
     const { purgeCache } = await import("@netlify/functions");
     await purgeCache({ tags });
   } catch (e) {
+    // Content then refreshes on its own within the short CDN lifetimes set in cdnCache().
     console.error("Cache purge failed", e);
   }
 }

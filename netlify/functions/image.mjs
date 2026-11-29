@@ -1,6 +1,6 @@
 import { store } from "../lib/db.mjs";
 import { requireUser } from "../lib/auth.mjs";
-import { HttpError, isId, json, newId, wrap } from "../lib/util.mjs";
+import { HttpError, isId, json, newId, purge, wrap } from "../lib/util.mjs";
 
 const MAX_BYTES = 2.5 * 1024 * 1024;
 
@@ -15,11 +15,12 @@ function sniff(buf) {
 
 // Image ids never change and their bytes never change, so browsers and the CDN can keep
 // them for a year. This saves a function call and a storage read on every view.
-const IMMUTABLE = {
-  "cache-control": "public, max-age=31536000, immutable",
-  "netlify-cdn-cache-control": "public, durable, max-age=31536000, immutable",
+const cacheHeaders = (id) => ({
+  "cache-control": "public, max-age=86400",
+  "netlify-cdn-cache-control": "public, durable, s-maxage=31536000",
+  "netlify-cache-tag": `img-${id}`,
   "x-content-type-options": "nosniff",
-};
+});
 
 export default wrap(async (req) => {
   const images = store("images");
@@ -32,7 +33,7 @@ export default wrap(async (req) => {
     const found = (url.searchParams.get("size") === "sm" && (await images.getWithMetadata(`sm/${id}`, { type: "arrayBuffer" })))
       || (await images.getWithMetadata(id, { type: "arrayBuffer" }));
     if (!found) throw new HttpError(404, "Image not found.");
-    return new Response(found.data, { headers: { "content-type": found.metadata?.contentType || "image/jpeg", ...IMMUTABLE } });
+    return new Response(found.data, { headers: { "content-type": found.metadata?.contentType || "image/jpeg", ...cacheHeaders(id) } });
   }
 
   if (req.method === "POST") {
@@ -59,6 +60,7 @@ export default wrap(async (req) => {
     if (!isId(id)) throw new HttpError(400, "Invalid image.");
     await images.delete(id);
     await images.delete(`sm/${id}`);
+    await purge([`img-${id}`]);
     return json({ ok: true });
   }
 

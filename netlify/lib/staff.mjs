@@ -19,20 +19,36 @@ export const SETUP_DAYS = 7;
 export const slugify = (name) => String(name).toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "")
   .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "staff";
 
+// The first request ever creates the starting team. Other requests arriving at the same moment
+// wait until it has finished, so nobody is shown (or caches) a half-built or empty team.
 export async function ensureSeeded() {
   const meta = store("staff-meta");
-  if (await meta.get("seeded")) return;
-  const res = await meta.setJSON("seeded", { at: new Date().toISOString() }, { onlyIfNew: true });
-  if (!res.modified) return; // another request is seeding
-  const s = store("staff");
-  const now = new Date().toISOString();
-  await Promise.all(SEED.map((p, i) => {
-    const id = newId();
-    return s.setJSON(id, {
-      id, slug: slugify(p.name), name: p.name, email: null, title: p.title, bio: p.bio || "", photo: p.photo,
-      leader: Boolean(p.leader), order: i, visible: true, role: "staff", status: "profile", createdAt: now, updatedAt: now,
-    });
-  }));
+  const seen = await meta.get("seeded", { type: "json" });
+  if (seen?.done) return;
+  if (!seen) {
+    const lock = await meta.setJSON("seeded", { at: new Date().toISOString(), done: false }, { onlyIfNew: true });
+    if (lock.modified) {
+      const s = store("staff");
+      const now = new Date().toISOString();
+      await Promise.all(SEED.map((p, i) => {
+        const id = newId();
+        return s.setJSON(id, {
+          id, slug: slugify(p.name), name: p.name, email: null, title: p.title, bio: p.bio || "", photo: p.photo,
+          leader: Boolean(p.leader), order: i, visible: true, role: "staff", status: "profile", createdAt: now, updatedAt: now,
+        });
+      }));
+      await meta.setJSON("seeded", { at: now, done: true });
+      return;
+    }
+  }
+  // Someone else is seeding: wait for them (up to about 8 seconds).
+  for (let i = 0; i < 40; i++) {
+    await new Promise((r) => setTimeout(r, 200));
+    const m = await meta.get("seeded", { type: "json" });
+    if (m?.done) return;
+    // A seed that started long ago and never finished (a crashed request) is finished here.
+    if (m && !m.done && Date.now() - Date.parse(m.at) > 60000) { await meta.delete("seeded"); return ensureSeeded(); }
+  }
 }
 
 export async function getStaff(id) {

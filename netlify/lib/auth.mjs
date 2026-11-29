@@ -75,7 +75,7 @@ function sessionKey() {
 }
 const envFingerprint = (u) => createHash("sha256").update(`pv:${u.name}:${u.password}`).digest("hex").slice(0, 16);
 // Changes whenever the password, role or status changes, which ends existing sessions.
-const staffFingerprint = (s) => createHash("sha256").update(`pv:${s.id}:${s.passwordHash}:${s.role}:${s.status}`).digest("hex").slice(0, 16);
+const staffFingerprint = (s) => createHash("sha256").update(`pv:${s.id}:${s.passwordHash}:${s.role}:${s.status}:${s.email}`).digest("hex").slice(0, 16);
 
 function sign(payload) {
   const p = Buffer.from(JSON.stringify(payload)).toString("base64url");

@@ -76,11 +76,20 @@
   var progress = document.getElementById('scroll-progress');
   var backTop = document.getElementById('back-top');
   var floatDonate = document.getElementById('float-donate');
+  // The floating buttons appear once you are past the top of the page, hide while you scroll
+  // down to read (so they never cover text), and return as soon as you scroll back up.
+  var lastY = window.scrollY || 0;
   function onScroll() {
     var y = window.scrollY || 0;
+    var down = y > lastY + 4, up = y < lastY - 4;
     if (navbar) navbar.classList.toggle('scrolled', y > 60);
-    if (backTop) backTop.classList.toggle('visible', y > 400);
-    if (floatDonate) floatDonate.classList.toggle('visible', y > 400);
+    [backTop, floatDonate].forEach(function (b) {
+      if (!b) return;
+      b.classList.toggle('visible', y > 400);
+      if (down) b.classList.add('reading');
+      if (up || y <= 400) b.classList.remove('reading');
+    });
+    if (down || up) lastY = y;
     if (progress) {
       var h = document.documentElement.scrollHeight - window.innerHeight;
       progress.style.width = (h > 0 ? (y / h) * 100 : 0) + '%';

@@ -36,6 +36,7 @@ async function setPhoto(s, photo) {
 async function dropOldPhoto(oldPhoto, newPhoto) {
   if (oldPhoto && oldPhoto !== newPhoto && isId(oldPhoto)) {
     await Promise.all([store("images").delete(oldPhoto), store("images").delete(`sm/${oldPhoto}`)]);
+    await purge([`img-${oldPhoto}`]); // also take it off the CDN, so the old link stops working
   }
 }
 
@@ -72,9 +73,9 @@ export default wrap(async (req) => {
     if (slug) {
       const s = list.find((x) => x.slug === slug);
       if (!s) throw new HttpError(404, "Profile not found.");
-      return json(publicView(s), 200, cdnCache(["staff"]));
+      return json(publicView(s), 200, cdnCache(["staff"], 300));
     }
-    return json({ staff: list.map(publicView) }, 200, cdnCache(["staff"]));
+    return json({ staff: list.map(publicView) }, 200, list.length ? cdnCache(["staff"], 300) : {});
   }
 
   if (req.method === "POST" && url.searchParams.get("action") === "password") {
@@ -148,6 +149,7 @@ export default wrap(async (req) => {
     if (!before) throw new HttpError(404, "Staff member not found.");
     const data = await readJson(req, 20000);
     const next = { ...before, updatedAt: new Date().toISOString() };
+    let emailChanged = false;
     if (data.name !== undefined) { next.name = clean(data.name, 100, "The name"); if (!next.name) throw new HttpError(400, "The name can't be empty."); }
     if (data.title !== undefined) next.title = clean(data.title, 120, "The job title");
     if (data.bio !== undefined) next.bio = clean(data.bio, MAX_BIO, "The profile");
@@ -167,17 +169,22 @@ export default wrap(async (req) => {
         if (email && !(await claimEmail(email, id))) throw new HttpError(409, "Someone on the team already uses that email address.");
         await releaseEmail(before.email);
         next.email = email || null;
-        // A changed address must be confirmed again: the old setup link stops working.
-        next.setupHash = null; next.setupExpires = null;
-        if (!email) { next.status = "profile"; next.passwordHash = null; }
+        // A changed address must be confirmed by its owner before it can be used to log in:
+        // the account goes back to "invited" with no password, which also ends every login,
+        // and a fresh link is sent to the new address below. A mistyped address can't be used.
+        next.setupHash = null; next.setupExpires = null; next.passwordHash = null;
+        next.status = email && before.status !== "profile" ? "invited" : "profile";
+        emailChanged = Boolean(email) && before.status !== "profile";
       }
     }
     if (next.name !== before.name) next.slug = await uniqueSlug(next.name, id);
     await store("staff").setJSON(id, next);
     await dropOldPhoto(before.photo, next.photo);
     await purge(["staff"]);
-    await logActivity(actor, "Edited a staff profile", next.name);
-    return json({ staff: adminView(next) });
+    let invite = null;
+    if (emailChanged) invite = await sendSetup(id, "invite", origin, actor);
+    await logActivity(actor, emailChanged ? "Changed a staff email and sent a new invitation" : "Edited a staff profile", next.name);
+    return json({ staff: adminView(await getStaff(id)), invite });
   }
 
   if (req.method === "DELETE") {

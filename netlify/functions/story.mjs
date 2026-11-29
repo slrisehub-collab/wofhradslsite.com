@@ -40,7 +40,7 @@ export default wrap(async (req) => {
       title: old.title, desc: old.excerpt, date: old.date, id, programme: old.programme,
       article: renderArticle(old, pageUrl), image: old.cover ? url.origin + old.cover.full : null,
     });
-    return html(page, 200, cdnCache(["posts", "archive"], 86400));
+    return html(page, 200, cdnCache(["posts", "archive"], 3600));
   }
   if (!isId(id)) return notFound(tpl);
   const post = await store("posts").get(id, { type: "json" });
@@ -56,7 +56,7 @@ export default wrap(async (req) => {
     title: post.title, desc: (post.excerpt || plainText(post.body).slice(0, 200)).trim(), date, id, article, programme: post.programme,
     image: post.cover ? url.origin + imgUrl(post.cover) : null,
   });
-  return html(page, 200, cdnCache(["posts", `post-${id}`], 86400));
+  return html(page, 200, cdnCache(["posts", `post-${id}`], 1800));
 });
 
 export const config = { path: "/stories/*" };

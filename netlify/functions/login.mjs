@@ -1,9 +1,10 @@
 import { store, update } from "../lib/db.mjs";
-import { MIN_PASSWORD, findEnvUser, passwordOk, signStaffToken, signToken, verifyPassword } from "../lib/auth.mjs";
+import { MIN_PASSWORD, findEnvUser, hashPassword, passwordOk, signStaffToken, signToken, verifyPassword } from "../lib/auth.mjs";
 import { findByEmail } from "../lib/staff.mjs";
 import { logActivity } from "../lib/activity.mjs";
 import { HttpError, clientIp, json, readJson, sha256hex, sleep, wrap } from "../lib/util.mjs";
 
+const DUMMY_HASH = hashPassword("not-a-real-password-" + Math.random());
 const MAX_FAILS = 5;                 // wrong passwords from one address before it is locked
 const GLOBAL_MAX_FAILS = 50;         // wrong passwords from everywhere before all logins pause
 const LOCK_MS = 15 * 60 * 1000;
@@ -37,7 +38,10 @@ export default wrap(async (req, context) => {
   // Staff log in with their email address; the environment logins ("Admin") with a name.
   if (String(name || "").includes("@")) {
     const staff = await findByEmail(String(name).trim().toLowerCase());
-    if (staff && staff.status === "active" && verifyPassword(password, staff.passwordHash)) {
+    // Always run the slow password check, even for unknown addresses, so the response time
+    // doesn't reveal which emails belong to staff accounts.
+    const good = verifyPassword(password, staff?.passwordHash || DUMMY_HASH);
+    if (staff && staff.status === "active" && good) {
       await store("auth-attempts").delete(ipKey);
       await update(store("staff"), staff.id, (r) => (r ? { ...r, lastLoginAt: new Date().toISOString() } : undefined));
       await logActivity({ name: staff.name }, "Logged in");

@@ -47,7 +47,7 @@ export default wrap(async (req) => {
   const desc = (bio.replace(/\s+/g, " ").slice(0, 180) || `${s.name}, ${s.title} at WOFHRAD-SL.`);
   let page = fill(tpl, { name: s.name, title: s.title, desc, slug: s.slug, first: s.name.split(/\s+/)[0], body });
   if (photo) page = page.replace(/content="[^"]*\/assets\/img\/og-image\.jpg"/g, `content="${esc(url.origin + photo)}"`);
-  return html(page, 200, cdnCache(["staff"], 3600));
+  return html(page, 200, cdnCache(["staff"], 300));
 });
 
 export const config = { path: "/team/*" };

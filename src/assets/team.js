@@ -6,6 +6,7 @@
   var grid = document.getElementById('team-grid');
   var state = document.getElementById('team-state');
   if (!leaders || !grid) return;
+  state.hidden = false;
   function initials(name) { return name.split(/\s+/).map(function (w) { return w.charAt(0); }).slice(0, 2).join(''); }
   function photo(p, size) {
     if (!p.photoUrl) { var d = document.createElement('span'); d.className = 'team-initials'; d.setAttribute('aria-hidden', 'true'); d.textContent = initials(p.name); return d; }

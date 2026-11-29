@@ -166,6 +166,15 @@ let adminToken;
   d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape" }));
   ok(menu.hidden && burger.getAttribute("aria-expanded") === "false", "home: Escape closes the mobile menu");
 
+  // Floating Donate button: shown past the top, hidden while scrolling down, back on scrolling up.
+  const fd = d.getElementById("float-donate");
+  const scrollTo = (y) => { Object.defineProperty(w, "scrollY", { value: y, configurable: true }); w.dispatchEvent(new w.Event("scroll")); };
+  scrollTo(900);
+  ok(fd.classList.contains("visible") && fd.classList.contains("reading"), "home: floating Donate button hides while scrolling down");
+  scrollTo(700);
+  ok(fd.classList.contains("visible") && !fd.classList.contains("reading"), "home: floating Donate button returns when scrolling up");
+  scrollTo(0);
+
   const toggle = d.querySelector(".marquee-toggle");
   toggle.click();
   ok(d.getElementById("partner-marquee").classList.contains("paused") && toggle.getAttribute("aria-pressed") === "true", "home: partner logos can be paused");
