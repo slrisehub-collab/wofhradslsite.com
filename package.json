@@ -10,7 +10,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "npm run build --silent && node test/run.mjs && node test/dom.mjs"
+    "test": "npm run build --silent && node test/run.mjs && node test/seed.mjs && node test/dom.mjs"
   },
   "devDependencies": {
     "jsdom": "^30.1.0"
