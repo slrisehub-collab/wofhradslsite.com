@@ -121,6 +121,36 @@
     });
   }
 
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Items that sit side by side (cards, figures) come in one after another, not all at once. */
+  document.querySelectorAll('.reveal').forEach(function (el) {
+    if (el.style.transitionDelay) return;
+    var sibs = Array.prototype.filter.call(el.parentElement ? el.parentElement.children : [], function (c) { return c.classList && c.classList.contains('reveal'); });
+    var i = sibs.indexOf(el);
+    if (i > 0) el.style.transitionDelay = Math.min(i, 5) * 90 + 'ms';
+  });
+
+  /* Numbers count up when they first come into view (the real number is in the HTML already). */
+  var counters = document.querySelectorAll('[data-count]');
+  function countUp(el) {
+    var target = parseFloat(el.getAttribute('data-count')), suffix = el.getAttribute('data-suffix') || '';
+    var start = null, dur = 1600;
+    function frame(t) {
+      if (start === null) start = t;
+      var k = Math.min(1, (t - start) / dur), eased = 1 - Math.pow(1 - k, 3);
+      el.textContent = Math.round(target * eased).toLocaleString('en-GB') + (k === 1 ? suffix : '');
+      if (k < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  if (counters.length && !reduceMotion && 'IntersectionObserver' in window && window.requestAnimationFrame) {
+    var co = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { co.unobserve(e.target); countUp(e.target); } });
+    }, { threshold: 0.6 });
+    counters.forEach(function (el) { co.observe(el); });
+  }
+
   /* Scroll reveal. Without IntersectionObserver, show everything at once. */
   var reveals = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window) {
