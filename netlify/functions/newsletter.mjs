@@ -28,7 +28,7 @@ function buildEmail(c, email, token, origin) {
     from: process.env.NEWSLETTER_FROM,
     to: [email],
     subject: c.subject,
-    html: emailLayout(paragraphs(c.message), `<a href="${esc(unsubUrl)}" style="color:#1565C0">Unsubscribe</a>`),
+    html: emailLayout(paragraphs(c.message), `<a href="${esc(unsubUrl)}" style="color:#0865FF">Unsubscribe</a>`),
     text: `${c.message}\n\n--\nUnsubscribe: ${unsubUrl}`,
     headers: { "List-Unsubscribe": `<${unsubUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
     ...(process.env.NEWSLETTER_REPLY_TO ? { reply_to: process.env.NEWSLETTER_REPLY_TO } : {}),

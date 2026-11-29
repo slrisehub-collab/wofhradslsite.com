@@ -109,7 +109,7 @@ export function messagePage(title, message, extra = "", status = 200) {
   return html(`<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)} | WOFHRAD-SL</title>
 <style>body{font-family:system-ui,sans-serif;background:#F8FAFC;color:#1e293b;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:1.5rem}
 .card{background:#fff;border:1px solid #e2e8f0;border-radius:1rem;padding:2rem;max-width:460px;text-align:center}
-h1{color:#0D2B6B;font-size:1.4rem;margin:0 0 .75rem}p{line-height:1.7;margin:0 0 1.25rem;color:#475569;overflow-wrap:anywhere}
-a,button{display:inline-block;background:#1565C0;color:#fff;text-decoration:none;border:0;padding:.65rem 1.4rem;border-radius:9999px;font:600 1rem system-ui;cursor:pointer}</style></head>
+h1{color:#06306F;font-size:1.4rem;margin:0 0 .75rem}p{line-height:1.7;margin:0 0 1.25rem;color:#475569;overflow-wrap:anywhere}
+a,button{display:inline-block;background:#0865FF;color:#fff;text-decoration:none;border:0;padding:.65rem 1.4rem;border-radius:9999px;font:600 1rem system-ui;cursor:pointer}</style></head>
 <body><main class="card"><h1>${esc(title)}</h1><p>${esc(message)}</p>${extra || '<a href="/">Back to WOFHRAD-SL</a>'}</main></body></html>`, status);
 }

@@ -25,7 +25,7 @@ const ADDRESS = "Women's Forum for Human Rights &amp; Democracy, 17 Frontier Roa
 
 export function emailLayout(innerHtml, footerHtml = "") {
   return `<div style="font-family:Arial,sans-serif;color:#1e293b;max-width:600px;margin:0 auto">
-<div style="background:#0D2B6B;color:#fff;padding:20px 24px;font-size:20px;font-weight:bold">WOFHRAD-SL</div>
+<div style="background:#06306F;color:#fff;padding:20px 24px;font-size:20px;font-weight:bold">WOFHRAD-SL</div>
 <div style="padding:24px;font-size:16px">${innerHtml}</div>
 <div style="border-top:1px solid #e2e8f0;padding:16px 24px;font-size:12px;color:#64748b">${ADDRESS}<br>${footerHtml}</div></div>`;
 }
@@ -40,7 +40,7 @@ export function confirmEmail(email, url) {
     subject: "Please confirm your WOFHRAD-SL newsletter subscription",
     html: emailLayout(
       `<p style="margin:0 0 16px;line-height:1.7">Thank you for signing up to the WOFHRAD-SL newsletter. Please confirm that this is your email address:</p>
-<p style="margin:0 0 16px"><a href="${esc(url)}" style="display:inline-block;background:#1565C0;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold">Confirm my subscription</a></p>
+<p style="margin:0 0 16px"><a href="${esc(url)}" style="display:inline-block;background:#0865FF;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold">Confirm my subscription</a></p>
 <p style="margin:0;line-height:1.7;color:#64748b;font-size:14px">If you did not sign up, ignore this email and you will not hear from us.</p>`),
     text: `Thank you for signing up to the WOFHRAD-SL newsletter. Please confirm your subscription by opening this link:\n${url}\n\nIf you did not sign up, ignore this email and you will not hear from us.`,
     ...(process.env.NEWSLETTER_REPLY_TO ? { reply_to: process.env.NEWSLETTER_REPLY_TO } : {}),
@@ -61,7 +61,7 @@ export function setupEmail(s, url, purpose, invitedBy) {
     html: emailLayout(
       `<p style="margin:0 0 16px;line-height:1.7">Hello ${esc(s.name)},</p>
 <p style="margin:0 0 16px;line-height:1.7">${intro}</p>
-<p style="margin:0 0 16px"><a href="${esc(url)}" style="display:inline-block;background:#1565C0;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold">${invite ? "Accept invitation" : "Choose a new password"}</a></p>
+<p style="margin:0 0 16px"><a href="${esc(url)}" style="display:inline-block;background:#0865FF;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold">${invite ? "Accept invitation" : "Choose a new password"}</a></p>
 <p style="margin:0;line-height:1.7;color:#64748b;font-size:14px">This link works once and expires in 7 days. Your login will be this email address, ${esc(s.email)}.</p>`),
     text: `Hello ${s.name},\n\n${intro.replace(/&amp;/g, "&")}\n\n${invite ? "Accept the invitation" : "Choose a new password"}: ${url}\n\nThis link works once and expires in 7 days. Your login will be this email address, ${s.email}.`,
     ...(process.env.NEWSLETTER_REPLY_TO ? { reply_to: process.env.NEWSLETTER_REPLY_TO } : {}),
