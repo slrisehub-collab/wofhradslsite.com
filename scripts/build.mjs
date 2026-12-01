@@ -149,6 +149,9 @@ export function build() {
   fs.mkdirSync(out, { recursive: true });
   fs.cpSync(path.join(src, "assets"), path.join(out, "assets"), { recursive: true });
   fs.copyFileSync(path.join(src, "manifest.webmanifest"), path.join(out, "manifest.webmanifest"));
+  // static/ is copied to the site root exactly as it is, with no layout (for example Google's
+  // Search Console verification file).
+  if (fs.existsSync(path.join(root, "static"))) fs.cpSync(path.join(root, "static"), out, { recursive: true });
 
   const base = { ...config, site_url: url, year: String(new Date().getFullYear()), build: buildId, analytics: [analytics(), googleVerification()].filter(Boolean).join("\n"), story_count: String(stories.length) };
   const pages = [];

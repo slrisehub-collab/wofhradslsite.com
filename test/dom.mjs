@@ -70,7 +70,7 @@ const open = (file, search = "") => openHtml(fs.readFileSync(`dist/${file}`, "ut
 const submit = (w, form) => form.dispatchEvent(new w.Event("submit", { cancelable: true }));
 
 // ---------- every page: structure and accessibility basics ----------
-const pages = [...fs.readdirSync("dist").filter((f) => f.endsWith(".html")), ...fs.readdirSync("dist/programmes").map((f) => "programmes/" + f)];
+const pages = [...fs.readdirSync("dist").filter((f) => f.endsWith(".html") && !fs.existsSync("static/" + f)), ...fs.readdirSync("dist/programmes").map((f) => "programmes/" + f)];
 const A = (await import("../netlify/lib/archive-index.mjs")).default.length;
 const files = new Set();
 (function walk(dir) { for (const f of fs.readdirSync(dir)) { const p = path.join(dir, f); fs.statSync(p).isDirectory() ? walk(p) : files.add("/" + path.relative("dist", p)); } })("dist");
@@ -360,6 +360,7 @@ let adminToken;
   ok(siteUrl({ URL: "https://wofhradsl.org/" }) === "https://wofhradsl.org", "trailing slash removed from the site address");
   ok(siteUrl({}) === "http://localhost:8888", "a local preview keeps http://localhost");
   const home = fs.readFileSync("dist/index.html", "utf8");
+  ok(fs.readFileSync("dist/google26b7ce9efb990e41.html", "utf8").trim() === "google-site-verification: google26b7ce9efb990e41.html", "Google's verification file is served unchanged at the site root");
   ok(home.includes("95 Teko Road") && !home.includes("Frontier"), "the office address is 95 Teko Road");
 }
 
