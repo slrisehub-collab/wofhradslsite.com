@@ -64,7 +64,7 @@ New stories should be written in the admin panel.
    | `SESSION_SECRET` | any long random text (40+ characters) | recommended: keeps logins secure |
    | `ADMIN_USERS` | extra staff logins, one per line: `Name:role:password` | optional, see below |
    | `RESEND_API_KEY` | key from resend.com | confirmation emails, newsletters, message alerts |
-   | `NEWSLETTER_FROM` | `WOFHRAD-SL <news@yourdomain.org>` | the same |
+   | `NEWSLETTER_FROM` | `WOFHRAD-SL <news@wofhradsl.org>` (wofhradsl.org is verified in Resend) | the same |
    | `NEWSLETTER_REPLY_TO` | address that receives replies to newsletters | optional |
    | `CONTACT_TO` | address that gets an alert for each message and pledge | optional (defaults to `wofhrad95@gmail.com`) |
    | `PLAUSIBLE_DOMAIN` | your domain, if you sign up for Plausible analytics | optional |
