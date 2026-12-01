@@ -73,8 +73,21 @@ New stories should be written in the admin panel.
 
 Stories, photos, reports, messages and subscribers are stored by Netlify Blobs, with no extra setup.
 Canonical links, social previews, `robots.txt` and the sitemap use the site's real address
-automatically: Netlify supplies it to the build. When you attach your own domain in Netlify
-(**Domain management**), set it as the primary domain and redeploy.
+automatically: Netlify supplies it to the build, and it is always published as `https://`.
+
+**Our domain, wofhradsl.org.** In Netlify, open **Domain management**, add `wofhradsl.org`,
+make it the primary domain, and point the domain's DNS at Netlify as Netlify instructs (either
+switch the nameservers at the registrar to Netlify's, or add the A record for `wofhradsl.org`
+and a CNAME for `www`). Once the domain resolves, Netlify issues a free HTTPS certificate
+(**HTTPS** section: "Verify DNS configuration", then "Provision certificate"). Until that
+certificate exists, browsers warn that the site is "not secure". Then redeploy so every link
+uses the new address. Netlify redirects `wofhradsl.netlify.app` to the primary domain by itself.
+
+**Google Search Console.** Add a *Domain* property for `wofhradsl.org` and verify it with the TXT
+record Google gives (added wherever the DNS is managed). Or add a *URL prefix* property for
+`https://wofhradsl.org/`, choose the "HTML tag" method, put the code from `content="..."` in a
+Netlify environment variable called `GOOGLE_SITE_VERIFICATION`, and redeploy. Then submit
+`https://wofhradsl.org/sitemap.xml` under **Sitemaps**.
 
 ### The team, staff accounts and profiles
 

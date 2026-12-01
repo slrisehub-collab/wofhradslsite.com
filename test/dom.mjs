@@ -353,5 +353,15 @@ let adminToken;
   ok(subs.subscribers.some((s) => s.email === "reader@example.org" && s.status === "pending"), "backend: homepage subscriber saved as pending until they confirm");
 }
 
+// ---- the published address: always https, except a local preview ----
+{
+  const { siteUrl } = await import("../scripts/build.mjs");
+  ok(siteUrl({ URL: "http://wofhradsl.org" }) === "https://wofhradsl.org", "an http:// site address is published as https://");
+  ok(siteUrl({ URL: "https://wofhradsl.org/" }) === "https://wofhradsl.org", "trailing slash removed from the site address");
+  ok(siteUrl({}) === "http://localhost:8888", "a local preview keeps http://localhost");
+  const home = fs.readFileSync("dist/index.html", "utf8");
+  ok(home.includes("95 Teko Road") && !home.includes("Frontier"), "the office address is 95 Teko Road");
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

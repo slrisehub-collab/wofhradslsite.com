@@ -21,7 +21,7 @@ export async function sendMail(messages, idempotencyKey) {
   return res.json().catch(() => ({}));
 }
 
-const ADDRESS = "Women's Forum for Human Rights &amp; Democracy, 17 Frontier Road, Makeni, Sierra Leone.";
+const ADDRESS = "Women's Forum for Human Rights &amp; Democracy, 95 Teko Road, Makeni, Sierra Leone.";
 
 export function emailLayout(innerHtml, footerHtml = "") {
   return `<div style="font-family:Arial,sans-serif;color:#1e293b;max-width:600px;margin:0 auto">

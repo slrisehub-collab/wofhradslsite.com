@@ -32,7 +32,18 @@ export function siteUrl(env = process.env) {
   const raw = env.SITE_URL || env.URL ||
     (env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + env.VERCEL_PROJECT_PRODUCTION_URL : "") ||
     "http://localhost:8888";
-  return raw.replace(/\/+$/, "");
+  const url = raw.replace(/\/+$/, "");
+  // A public address is always served over HTTPS, so links Google and social sites pick up
+  // never point at an insecure http:// page.
+  return /^http:\/\/(localhost|127\.)/.test(url) ? url : url.replace(/^http:\/\//, "https://");
+}
+
+// Google Search Console: set GOOGLE_SITE_VERIFICATION in Netlify to the code Google gives for
+// the "HTML tag" method (only the content="..." part), then redeploy.
+function googleVerification() {
+  const code = process.env.GOOGLE_SITE_VERIFICATION;
+  if (!code || !/^[A-Za-z0-9_-]{10,100}$/.test(code)) return "";
+  return `  <meta name="google-site-verification" content="${code}" />`;
 }
 
 const escAttr = (s) => String(s).replace(/&(?!amp;|lt;|gt;|quot;|#\d+;)/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -139,7 +150,7 @@ export function build() {
   fs.cpSync(path.join(src, "assets"), path.join(out, "assets"), { recursive: true });
   fs.copyFileSync(path.join(src, "manifest.webmanifest"), path.join(out, "manifest.webmanifest"));
 
-  const base = { ...config, site_url: url, year: String(new Date().getFullYear()), build: buildId, analytics: analytics(), story_count: String(stories.length) };
+  const base = { ...config, site_url: url, year: String(new Date().getFullYear()), build: buildId, analytics: [analytics(), googleVerification()].filter(Boolean).join("\n"), story_count: String(stories.length) };
   const pages = [];
 
   for (const file of pageFiles(src)) {
